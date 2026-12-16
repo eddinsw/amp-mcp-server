@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- Docker image moves from `node:20-slim` to `node:22-slim`. The Node 20 binary bundles a brotli with a known-exploited vulnerability (CVE-2026-111497)
+- Dependencies patched: `@modelcontextprotocol/sdk` ^1.32.2, `zod` ^4.6.7, `express-rate-limit` ^8.7.5, `express` ^5.3.0 (from @botchez's fork), and `cross-spawn` 7.1.2 in the lockfile. `npm audit` reports 0 findings (was 19)
+
 ## [0.2.1] - 2026-05-01
 
 ### Added
