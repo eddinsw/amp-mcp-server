@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.2] - 2026-12-16
 
 ### Security
 - Docker image moves from `node:20-slim` to `node:22-slim`. The Node 20 binary bundles a brotli with a known-exploited vulnerability (CVE-2026-111497)

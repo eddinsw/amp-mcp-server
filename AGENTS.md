@@ -4,7 +4,7 @@ Context for AI coding agents (Claude Code, Codex, etc.) working on this reposito
 
 ---
 
-## Current state (v0.2.1, 2026-05-01)
+## Current state (v0.2.2, 2026-12-16)
 
 - **What's running**: stable. v0.2.1 ships HTTP auth (bearer + OAuth 2.1), security hardening (host/origin allow-lists, rate limiting, unsafe-binding guard), and a `/health` liveness endpoint. v0.1 was already verified end-to-end against Will's live homelab AMP at `https://amp.darkforge.app`.
 - **Hosting**: GitLab is primary (`https://gitlab.darkforge.app/weddins/amp-mcp-server`). A push mirror to GitHub (`https://github.com/eddinsw/amp-mcp-server`) is being set up so the public can see the code; PRs from outside contributors land on GitHub but merges happen on the GitLab side.
