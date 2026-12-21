@@ -25,7 +25,10 @@ const envSchema = z
 export async function loadAuthConfigFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<AuthConfig> {
-  const parsed = envSchema.parse(env);
+  // .env.example ships these blank, and Docker passes blanks through as "". Treat as unset.
+  const parsed = envSchema.parse(
+    Object.fromEntries(Object.entries(env).filter(([, v]) => v !== "")),
+  );
 
   if (parsed.MCP_AUTH_MODE === "none") {
     return { mode: "none" };

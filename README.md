@@ -11,7 +11,7 @@ Read-only (always enabled):
 - `amp_list_instances` — enumerate all AMP-managed instances
 - `amp_get_instance_status` — state, uptime, CPU/RAM/players for one instance
 - `amp_get_active_users` — connected users for one instance
-- `amp_get_console_output` — recent console lines for one instance
+- `amp_get_console_output` — recent console lines for one instance (up to 500, collected from the first read after the server starts)
 - `amp_get_host_status` — state, uptime, CPU/RAM for the AMP controller host itself
 - `amp_get_running_tasks` — currently-running tasks on one instance (with progress %)
 - `amp_get_update_info` — pending game-server updates for one instance
@@ -19,7 +19,8 @@ Read-only (always enabled):
 
 Write tools (gated by `AMP_ALLOW_WRITES=true`):
 
-- `amp_start_instance` / `amp_stop_instance` / `amp_restart_instance` — instance lifecycle
+- `amp_start_application` / `amp_stop_application` / `amp_restart_application` — the game server inside an instance
+- `amp_start_instance` / `amp_stop_instance` / `amp_restart_instance` — the AMP instance that hosts it
 - `amp_sleep_instance` — soft shutdown (resumable faster than Stop; module-dependent)
 - `amp_send_console_command` — send a command to one instance's console
 - `amp_take_backup` — trigger a backup (poll completion via `amp_get_running_tasks`)
@@ -34,14 +35,14 @@ Default-off prevents accidental destructive calls.
 |---|---|---|---|
 | `AMP_URL` | yes | — | Base URL of your AMP install, e.g. `https://amp.example.local` |
 | `AMP_USERNAME` | yes | — | AMP admin username |
-| `AMP_PASSWORD` | yes | — | AMP password (or remembered-token) |
+| `AMP_PASSWORD` | yes | — | AMP password |
 | `AMP_ALLOW_WRITES` | no | `false` | Set `true` to enable mutating tools |
 | `MCP_TRANSPORT` | no | `stdio` | `stdio` (subprocess use) or `http` (Docker / remote) |
 | `MCP_PORT` | no | `3000` | HTTP listen port (HTTP transport only) |
 | `MCP_HOST` | no | `127.0.0.1` | HTTP bind host (HTTP transport only). Docker image overrides to `0.0.0.0`. |
 | `MCP_ALLOWED_HOSTS` | no | — | Comma-separated `Host` header allow-list (DNS rebinding protection). Required when `MCP_HOST` is `0.0.0.0`/`::` and `MCP_AUTH_MODE=none`. |
 | `MCP_ALLOWED_ORIGINS` | no | — | Comma-separated `Origin` allow-list. Requests with a mismatching `Origin` get 403; requests with no `Origin` (server-to-server) are allowed. |
-| `MCP_TRUST_PROXY` | no | — | Forwarded to Express `trust proxy`. Set when behind nginx/Caddy so `req.ip` is the real client. |
+| `MCP_TRUST_PROXY` | no | — | Forwarded to Express `trust proxy`. Set when behind nginx/Caddy so `req.ip` is the real client. A hop count (`1`), `loopback`, or a CIDR list; `true` is rejected. |
 | `MCP_ALLOW_INSECURE` | no | `false` | Override the startup guard that refuses `0.0.0.0` + `none` auth + no host allow-list. |
 | `MCP_RATE_LIMIT` | no | `120` | Max requests per window on `/mcp`. Set `0` to disable. |
 | `MCP_RATE_WINDOW_MS` | no | `60000` | Rate-limit window length in milliseconds. |
@@ -80,7 +81,7 @@ The HTTP transport also exposes `GET /health` (returns `{"status":"ok"}`) for Do
 
 ## Quick start — local Node (stdio or HTTP)
 
-Requires Node 20+.
+Requires Node 22+.
 
 ```bash
 npm install

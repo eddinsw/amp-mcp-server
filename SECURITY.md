@@ -26,7 +26,7 @@ Only the latest minor version receives security patches.
 
 `amp-mcp-server` exposes a CubeCoders AMP install's control plane to MCP clients. The trust assumptions:
 
-- **AMP credentials are highly sensitive.** `AMP_PASSWORD` (or remembered-token) gives full control over every game-server instance the account can manage. Treat the env file like a password file.
+- **AMP credentials are highly sensitive.** `AMP_PASSWORD` gives full control over every game-server instance the account can manage. Treat the env file like a password file.
 - **HTTP without auth is loopback-only.** `MCP_AUTH_MODE=none` plus a public bind is refused at startup unless explicitly overridden — but the override exists, so reviewing your deployment is your responsibility.
 - **OAuth tokens have full access to all registered tools** (subject to `AMP_ALLOW_WRITES`). Per-tool scope gating is on the v0.3 roadmap; until then, if a token is issued at all, it can call every registered tool.
 - **AMP itself is not hardened by this project.** `amp-mcp-server` is only as secure as the AMP install behind it. Audit your AMP user accounts and roles separately.

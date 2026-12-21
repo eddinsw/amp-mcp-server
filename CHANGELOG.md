@@ -4,6 +4,29 @@ All notable changes to this project are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-21
+
+### Added
+- `amp_start_application`, `amp_stop_application`, `amp_restart_application`: control the game server inside an instance. The existing `amp_*_instance` tools act on the AMP instance that hosts it
+- Tool annotations (`readOnlyHint`, `destructiveHint`) on every tool
+
+### Fixed
+- An unedited copy of `.env.example` stopped the server from starting, because its blank URL settings were rejected as invalid
+- Failed calls, including writes, could be sent to AMP twice because most AMP errors were mistaken for an expired session
+- `MCP_TRUST_PROXY` hop counts such as `1` had no effect, so all clients behind a proxy shared one rate limit
+- `amp_get_console_output` lost lines between reads; the last 500 entries per instance are now kept
+- Actions that AMP refuses are now reported as tool errors
+- A refused instance login gives a clear error and is no longer cached
+- Instance start, stop and restart pass AMP the instance name it expects, not the UUID
+
+### Security
+- AMP stack traces are logged but no longer returned to MCP clients
+- Docker builds run the test suite, so a failing build is never published
+
+### Changed
+- Node 22 or later is required
+- `MCP_TRUST_PROXY=true` is rejected with an explanation (it previously crashed at startup)
+
 ## [0.2.2] - 2026-12-16
 
 ### Security

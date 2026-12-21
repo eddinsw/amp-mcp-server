@@ -7,9 +7,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-COPY tsconfig.json ./
+COPY tsconfig.json vitest.config.ts ./
 COPY src ./src
-RUN npm run build
+# Tests run here so neither publisher (GitLab CI, GitHub Actions) can ship a failing build.
+RUN npm run build && npm test
 
 # --- runtime --------------------------------------------------------------
 FROM node:22-slim AS runtime

@@ -12,6 +12,14 @@ describe("loadAuthConfigFromEnv", () => {
     expect(cfg.mode).toBe("none");
   });
 
+  it("treats blank values, as shipped in .env.example, as unset", async () => {
+    const blank = { MCP_PUBLIC_URL: "", MCP_OAUTH_ISSUER: "", MCP_OAUTH_JWKS_URL: "" };
+    expect(await loadAuthConfigFromEnv(blank)).toEqual({ mode: "none" });
+    await expect(
+      loadAuthConfigFromEnv({ ...blank, MCP_AUTH_MODE: "oauth" }),
+    ).rejects.toThrow(/requires MCP_PUBLIC_URL/);
+  });
+
   it("rejects bearer mode with no token", async () => {
     await expect(
       loadAuthConfigFromEnv({ MCP_AUTH_MODE: "bearer" }),

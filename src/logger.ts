@@ -50,7 +50,8 @@ export function withTrace<TArgs extends readonly unknown[], TResult>(
       return result;
     } catch (err) {
       toolLog.error({ err, durationMs: Date.now() - start }, "tool failed");
-      throw err;
+      // AMP puts its stack trace after the first line. Log it, don't send it to the client.
+      throw new Error((err instanceof Error ? err.message : String(err)).split("\n", 1)[0]);
     }
   };
 }
