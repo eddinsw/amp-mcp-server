@@ -14,7 +14,7 @@ export function registerConsoleTools(
     {
       title: "Get console output",
       description:
-        "Read recent console output for one AMP instance. AMP returns whatever buffer is currently held; pass `lines` to limit to the most recent N entries.",
+        "Read recent console output for one AMP instance, oldest first (up to 500 entries). History is collected from the first read after this server starts, so an empty first result does not mean the console is silent. Pass `lines` to limit to the most recent N entries.",
       inputSchema: {
         instanceId: z.string().describe("Instance UUID, as returned by amp_list_instances"),
         lines: z
@@ -23,21 +23,18 @@ export function registerConsoleTools(
           .positive()
           .max(500)
           .optional()
-          .describe("Limit to the most recent N console entries (default: all returned by GetUpdates)."),
+          .describe("Limit to the most recent N console entries (default: all held, up to 500)."),
       },
     },
-    withTrace(log, "amp_get_console_output", async ({ instanceId, lines }) =>
-      amp.withInstance(instanceId, async (inst) => {
-        const updates = await inst.Core.GetUpdates();
-        const entries = lines ? updates.ConsoleEntries.slice(-lines) : updates.ConsoleEntries;
-        const text = entries
-          .map((e) => `[${e.Timestamp}] [${e.Type}] ${e.Source}: ${e.Contents}`)
-          .join("\n");
-        return {
-          content: [{ type: "text" as const, text: text || "(no console output)" }],
-        };
-      }),
-    ),
+    withTrace(log, "amp_get_console_output", async ({ instanceId, lines }) => {
+      const all = await amp.getConsole(instanceId);
+      const text = (lines ? all.slice(-lines) : all)
+        .map((e) => `[${e.Timestamp}] [${e.Type}] ${e.Source}: ${e.Contents}`)
+        .join("\n");
+      return {
+        content: [{ type: "text" as const, text: text || "(no console output)" }],
+      };
+    }),
   );
 
   if (!allowWrites) return;

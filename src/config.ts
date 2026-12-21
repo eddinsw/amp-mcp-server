@@ -17,7 +17,16 @@ const envSchema = z
     MCP_HOST: z.string().default("127.0.0.1"),
     MCP_ALLOWED_HOSTS: z.string().optional(),
     MCP_ALLOWED_ORIGINS: z.string().optional(),
-    MCP_TRUST_PROXY: z.string().optional(),
+    // Express needs a real number for a hop count; the string "1" is read as an IP.
+    MCP_TRUST_PROXY: z
+      .string()
+      .trim()
+      .refine((s) => !/^(true|false)$/i.test(s), {
+        message:
+          'use a hop count (e.g. "1"), "loopback", or a CIDR list. Trusting every proxy lets clients spoof their IP; leave it empty to trust none',
+      })
+      .transform((s) => (/^\d+$/.test(s) ? Number(s) : s))
+      .optional(),
     MCP_ALLOW_INSECURE: z.enum(["true", "false"]).default("false"),
     MCP_RATE_LIMIT: z.coerce.number().int().nonnegative().default(120),
     MCP_RATE_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
@@ -39,7 +48,7 @@ export interface HttpConfig {
   port: number;
   allowedHosts: string[];
   allowedOrigins: string[];
-  trustProxy: string | undefined;
+  trustProxy: string | number | undefined;
   allowInsecure: boolean;
   rateLimit: { max: number; windowMs: number };
   auth: AuthConfig;

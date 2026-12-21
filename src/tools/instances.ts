@@ -75,7 +75,7 @@ export function registerInstanceTools(
       inputSchema: instanceIdField,
     },
     withTrace(log, "amp_start_instance", async ({ instanceId }) =>
-      amp.withController(async (c) => jsonContent(await c.ADSModule.StartInstance(instanceId))),
+      amp.withController(async (c) => jsonContent(await c.ADSModule.StartInstance(await amp.getInstanceName(instanceId)))),
     ),
   );
 
@@ -87,7 +87,7 @@ export function registerInstanceTools(
       inputSchema: instanceIdField,
     },
     withTrace(log, "amp_stop_instance", async ({ instanceId }) =>
-      amp.withController(async (c) => jsonContent(await c.ADSModule.StopInstance(instanceId))),
+      amp.withController(async (c) => jsonContent(await c.ADSModule.StopInstance(await amp.getInstanceName(instanceId)))),
     ),
   );
 
@@ -99,7 +99,7 @@ export function registerInstanceTools(
       inputSchema: instanceIdField,
     },
     withTrace(log, "amp_restart_instance", async ({ instanceId }) =>
-      amp.withController(async (c) => jsonContent(await c.ADSModule.RestartInstance(instanceId))),
+      amp.withController(async (c) => jsonContent(await c.ADSModule.RestartInstance(await amp.getInstanceName(instanceId)))),
     ),
   );
 }

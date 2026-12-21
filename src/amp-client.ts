@@ -1,5 +1,5 @@
 import { ADS } from "@neuralnexus/ampapi";
-import type { CommonAPI, IADSInstance, Instance, LoginResult, UUID } from "@neuralnexus/ampapi";
+import type { CommonAPI, ConsoleEntry, IADSInstance, Instance, LoginResult, UUID } from "@neuralnexus/ampapi";
 import type { AmpConfig } from "./config.js";
 
 export interface FlatInstance extends Instance {
@@ -7,28 +7,26 @@ export interface FlatInstance extends Instance {
   TargetId: UUID;
 }
 
-// Heuristic: AMPAPI's apiCall throws Error("API call failed: <Title>: <Message>...")
-// for API-level errors. Auth-related Titles vary across modules but generally
-// mention session/login/auth. Fall through to retry on these and surface
-// non-auth errors to the caller unchanged.
+const MAX_CONSOLE_ENTRIES = 500;
+
+// AMPAPI's apiCall throws Error("API call failed: <Title>: <Message>\n<StackTrace>").
+// Match the first line only: AMP's stack traces mention IWebSession, so searching
+// the whole message would treat every AMP error as an expired session and re-run
+// the call, including writes. AMP rejects unauthorized calls before executing
+// them, so retrying those is safe.
 function isAuthError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
-  const m = err.message.toLowerCase();
-  return (
-    m.includes("session") ||
-    m.includes("unauthor") ||
-    m.includes("not logged in") ||
-    m.includes("login") ||
-    m.includes("forbidden") ||
-    m.includes("401") ||
-    m.includes("403")
-  );
+  return err.message.split("\n", 1)[0].toLowerCase().includes("unauthorized");
 }
+
+const consoleKey = (e: ConsoleEntry): string =>
+  JSON.stringify([e.Timestamp, e.Source, e.Type, e.Contents]);
 
 export class AmpClient {
   private readonly cfg: AmpConfig;
   private controllerPromise: Promise<ADS> | null = null;
   private readonly instanceCache = new Map<string, Promise<CommonAPI>>();
+  private readonly consoleBuffers = new Map<string, ConsoleEntry[]>();
 
   constructor(cfg: AmpConfig) {
     this.cfg = cfg;
@@ -115,13 +113,47 @@ export class AmpClient {
     }
   }
 
+  /**
+   * Recent console entries, oldest first. AMP's GetUpdates only returns what is
+   * new since this session's previous call, and all MCP clients share one
+   * session, so entries are kept here for later reads.
+   */
+  async getConsole(instanceId: string): Promise<ConsoleEntry[]> {
+    const { ConsoleEntries } = await this.withInstance(instanceId, (i) => i.Core.GetUpdates());
+    // Read the buffer after the await so concurrent calls don't drop entries.
+    const buffer = this.consoleBuffers.get(instanceId) ?? [];
+    // A fresh session can replay history we already hold.
+    const seen = new Set(buffer.map(consoleKey));
+    const merged = [...buffer, ...ConsoleEntries.filter((e) => !seen.has(consoleKey(e)))].slice(
+      -MAX_CONSOLE_ENTRIES,
+    );
+    this.consoleBuffers.set(instanceId, merged);
+    return merged;
+  }
+
+  /** ADSModule lifecycle calls take the InstanceName, not the UUID. */
+  async getInstanceName(instanceId: string): Promise<string> {
+    return (await this.findInstance(instanceId)).InstanceName;
+  }
+
+  private async findInstance(instanceId: string): Promise<FlatInstance> {
+    const inst = (await this.listInstances()).find((i) => i.InstanceID === instanceId);
+    if (!inst) throw new Error(`Instance not found: ${instanceId}`);
+    return inst;
+  }
+
   private async loginInstance(instanceId: string): Promise<CommonAPI> {
-    const all = await this.listInstances();
-    const inst = all.find((i) => i.InstanceID === instanceId);
-    if (!inst) {
-      throw new Error(`Instance not found: ${instanceId}`);
-    }
+    const inst = await this.findInstance(instanceId);
     const controller = await this.getController();
-    return controller.InstanceLogin<CommonAPI>(instanceId, inst.Module);
+    // Typed as always returning a handle, but resolves undefined on a refused login.
+    const api = (await controller.InstanceLogin<CommonAPI>(instanceId, inst.Module)) as
+      | CommonAPI
+      | undefined;
+    if (!api) {
+      throw new Error(
+        `AMP refused the login to instance ${inst.InstanceName}. Check that the AMP account has access to it.`,
+      );
+    }
+    return api;
   }
 }
