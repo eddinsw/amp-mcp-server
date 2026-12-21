@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AmpClient } from "../amp-client.js";
 import { withTrace, type Logger } from "../logger.js";
+import { DESTRUCTIVE, READ_ONLY } from "./shared.js";
 
 export function registerConsoleTools(
   server: McpServer,
@@ -12,6 +13,7 @@ export function registerConsoleTools(
   server.registerTool(
     "amp_get_console_output",
     {
+      annotations: READ_ONLY,
       title: "Get console output",
       description:
         "Read recent console output for one AMP instance, oldest first (up to 500 entries). History is collected from the first read after this server starts, so an empty first result does not mean the console is silent. Pass `lines` to limit to the most recent N entries.",
@@ -42,6 +44,7 @@ export function registerConsoleTools(
   server.registerTool(
     "amp_send_console_command",
     {
+      annotations: DESTRUCTIVE,
       title: "Send console command",
       description:
         "Send a command to one AMP instance's console (e.g. `say hello`, `op someuser`, `save-all`). Do NOT include a trailing newline.",

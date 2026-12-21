@@ -15,7 +15,7 @@ What this means for contributors:
 
 ## Dev setup
 
-Requires Node 20+.
+Requires Node 22+.
 
 ```bash
 git clone https://github.com/eddinsw/amp-mcp-server.git

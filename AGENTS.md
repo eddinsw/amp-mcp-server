@@ -4,12 +4,12 @@ Context for AI coding agents (Claude Code, Codex, etc.) working on this reposito
 
 ---
 
-## Current state (v0.2.2, 2026-12-16)
+## Current state (v0.3.0, 2026-12-21)
 
 - **What's running**: stable. v0.2.1 ships HTTP auth (bearer + OAuth 2.1), security hardening (host/origin allow-lists, rate limiting, unsafe-binding guard), and a `/health` liveness endpoint. v0.1 was already verified end-to-end against Will's live homelab AMP at `https://amp.darkforge.app`.
-- **Hosting**: GitLab is primary (`https://gitlab.darkforge.app/weddins/amp-mcp-server`). A push mirror to GitHub (`https://github.com/eddinsw/amp-mcp-server`) is being set up so the public can see the code; PRs from outside contributors land on GitHub but merges happen on the GitLab side.
-- **CI/CD**: GitLab CI builds + pushes Docker images to the GitLab registry on every push to `main` and on tags. No GitHub Actions.
-- **Tests**: vitest with 23 passing unit tests covering auth middleware (bearer, OAuth, scope check, audience check, error paths). Integration smoke-tested manually for the security guards (rate limit, origin, host, unsafe-bind refuse).
+- **Hosting**: GitLab is primary (`https://gitlab.darkforge.app/weddins/amp-mcp-server`). A push mirror to GitHub (`https://github.com/eddinsw/amp-mcp-server`) keeps the public copy in sync; PRs from outside contributors land on GitHub but merges happen on the GitLab side.
+- **CI/CD**: GitLab CI builds + pushes Docker images to the GitLab registry on every push to `main` and on tags. On the GitHub mirror, Actions publish the same image to GHCR (`publish-image.yml`) and test pull requests (`pr-test.yml`). The Dockerfile's builder stage runs `npm test`, so a failing test blocks both images.
+- **Tests**: vitest unit tests covering auth middleware (bearer, OAuth, scope check, audience check, error paths), the AMP client (retry, instance login, console buffer), config, and tool registration. Integration smoke-tested manually for the security guards (rate limit, origin, host, unsafe-bind refuse).
 - **Build**: `npm run build` clean. `npm test` clean.
 
 The earlier `Phase A–D` framing is retired — that was v0.1 packaging. We're past it.
@@ -55,7 +55,9 @@ HTTP middleware chain on `POST /mcp`: rate limiter → origin allow-list → aut
 - `amp_get_running_tasks`, `amp_get_update_info`, `amp_list_backups`
 
 **Write (gated by `AMP_ALLOW_WRITES=true`):**
-- `amp_start_instance`, `amp_stop_instance`, `amp_restart_instance`, `amp_sleep_instance` — lifecycle
+- `amp_start_application`, `amp_stop_application`, `amp_restart_application` — the game server inside an instance (`Core.*`)
+- `amp_start_instance`, `amp_stop_instance`, `amp_restart_instance` — the AMP instance hosting it (`ADSModule.*`, which take the InstanceName, not the UUID)
+- `amp_sleep_instance`
 - `amp_send_console_command`
 - `amp_take_backup`, `amp_update_application` — long-running; poll via `amp_get_running_tasks`
 - `amp_end_user_session` — universal kick across modules
@@ -99,7 +101,7 @@ amp-mcp-server/
 │   │   ├── bearer.ts         # static-token middleware
 │   │   ├── oauth.ts          # JWT validate + PRM mount + WWW-Authenticate
 │   │   ├── index.ts          # loadAuthConfigFromEnv + middleware factory
-│   │   └── *.test.ts         # vitest unit tests (23 across these three)
+│   │   └── *.test.ts         # vitest unit tests
 │   └── transports/
 │       ├── stdio.ts          # StdioServerTransport wiring
 │       └── http.ts           # Express app, middleware chain, /health, graceful shutdown
@@ -229,4 +231,6 @@ HTTP with bearer:
 - The shared Bash shell on this dev box resets cwd to `G:\Obsidian\PersonalAssistant` after each command. PowerShell tool keeps cwd; for git, use absolute paths or `git -C` if reaching for Bash.
 - Don't put MCP middleware before the auth check that can leak information about whether the route exists vs. is unauthorized (currently the order is fine: rate-limiter → origin → auth, all return generic JSON-RPC errors).
 - TypeScript 6 with `module: NodeNext` doesn't auto-include `@types/node` globals — `tsconfig.json` explicitly sets `lib: ["ES2022"]` and `types: ["node"]`.
-- Tests cover the auth surface but not the AMP-client integration. To add regression tests for the AMP API, mock `@neuralnexus/ampapi` rather than calling AMP for real (preserves test isolation + speed).
+- AMP API tests mock `@neuralnexus/ampapi` rather than calling AMP for real; see `src/amp-client.test.ts`.
+- AMP error messages carry a stack trace after the first line, and that trace mentions `IWebSession`. Only ever match on the first line.
+- `Core.GetUpdates()` returns only what is new since the session's last call. Read the console through `AmpClient.getConsole()`, which keeps the history.

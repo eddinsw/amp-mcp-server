@@ -4,7 +4,7 @@ import type { UUID } from "@neuralnexus/ampapi";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AmpClient } from "../amp-client.js";
 import { withTrace, type Logger } from "../logger.js";
-import { instanceIdField, jsonContent } from "./shared.js";
+import { DESTRUCTIVE, instanceIdField, jsonContent, READ_ONLY, WRITE } from "./shared.js";
 
 export function registerOperationsTools(
   server: McpServer,
@@ -17,6 +17,7 @@ export function registerOperationsTools(
   server.registerTool(
     "amp_get_host_status",
     {
+      annotations: READ_ONLY,
       title: "Get AMP host status",
       description:
         "Get state, uptime, and metrics (CPU, RAM) for the AMP controller host machine itself (not a game-server instance).",
@@ -33,6 +34,7 @@ export function registerOperationsTools(
   server.registerTool(
     "amp_get_running_tasks",
     {
+      annotations: READ_ONLY,
       title: "Get running tasks",
       description:
         "List currently-running tasks on one AMP instance (backups, updates, etc.) with progress percentage. Useful for polling whether amp_take_backup or amp_update_application has finished.",
@@ -46,6 +48,7 @@ export function registerOperationsTools(
   server.registerTool(
     "amp_get_update_info",
     {
+      annotations: READ_ONLY,
       title: "Get application update info",
       description:
         "Check whether a game-server update is available for one AMP instance. Returns the available version, build, and release notes URL.",
@@ -59,6 +62,7 @@ export function registerOperationsTools(
   server.registerTool(
     "amp_list_backups",
     {
+      annotations: READ_ONLY,
       title: "List backups",
       description:
         "List all local backups for one AMP instance (most-recent first per AMP's ordering). Returns whatever shape AMP's LocalFileBackupPlugin reports.",
@@ -78,6 +82,7 @@ export function registerOperationsTools(
   server.registerTool(
     "amp_take_backup",
     {
+      annotations: WRITE,
       title: "Take a backup",
       description:
         "Trigger a backup of one AMP instance. The call returns when the backup TASK has been queued; use amp_get_running_tasks to poll progress.",
@@ -110,6 +115,7 @@ export function registerOperationsTools(
   server.registerTool(
     "amp_update_application",
     {
+      annotations: DESTRUCTIVE,
       title: "Update application",
       description:
         "Apply a pending game-server update on one AMP instance. Long-running — use amp_get_running_tasks to poll for completion.",
@@ -123,6 +129,7 @@ export function registerOperationsTools(
   server.registerTool(
     "amp_end_user_session",
     {
+      annotations: DESTRUCTIVE,
       title: "End user session",
       description:
         "Disconnect a user session from one AMP instance (the universal kick — works across modules). Pass the session UID from amp_get_active_users (the keys of that map). For Minecraft this terminates the player's connection.",
@@ -145,6 +152,7 @@ export function registerOperationsTools(
   server.registerTool(
     "amp_sleep_instance",
     {
+      annotations: DESTRUCTIVE,
       title: "Sleep instance",
       description:
         "Put one AMP instance into a sleep state (resumable more quickly than a full Stop). Not all modules support this — falls back to a stop if not.",

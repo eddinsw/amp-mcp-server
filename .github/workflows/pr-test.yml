@@ -1,7 +1,7 @@
 name: PR test
 
 # Runs on pull requests only. Pushes to main come from the GitLab mirror —
-# those commits have already passed GitLab CI, so re-running here would be
+# those commits are tested in the Docker build on GitLab CI, so re-running here would be
 # duplicate work. Image builds are still owned by GitLab CI; this workflow
 # only gives contributors quick build + test feedback on their PRs.
 
