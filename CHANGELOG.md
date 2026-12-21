@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - Tool annotations (`readOnlyHint`, `destructiveHint`) on every tool
 
 ### Fixed
+- An unedited copy of `.env.example` stopped the server from starting, because its blank URL settings were rejected as invalid
 - Failed calls, including writes, could be sent to AMP twice because most AMP errors were mistaken for an expired session
 - `MCP_TRUST_PROXY` hop counts such as `1` had no effect, so all clients behind a proxy shared one rate limit
 - `amp_get_console_output` lost lines between reads; the last 500 entries per instance are now kept
